@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>naun</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+  LAYOUT MAP (from the saturated hint image, 1440x1080 reference)
+  RED   #titlebar  : full width, 40px tall (logo+name over sidebar width, toolbar over the rest)
+  GREEN #sidebar   : 185px wide, below titlebar, full height
+  CYAN  #tabs      : thin 5px strip, right of sidebar, directly under titlebar
+  BLUE  #content   : everything else, file grid
+*/
+* , *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: var(--radius, 0px); }
+html, body { height: 100%; }
+body {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  background: #161618;
+  color: #e6e6e6;
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  grid-template-rows: 40px 5px 1fr;
+  grid-template-areas:
+    "titlebar titlebar"
+    "sidebar  tabs"
+    "sidebar  content";
+  overflow: hidden;
+}
+button, input { font: inherit; color: inherit; background: none; border: none; }
+button { cursor: pointer; }
+
+/* RED: titlebar */
+#titlebar { grid-area: titlebar; display: flex; background: #1b1b1e; border-bottom: 1px solid #2a2a2e; }
+#brand { width: 185px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-right: 1px solid #2a2a2e; }
+#brand b { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+#logo { font-weight: 700; color: #b9a6ff; }
+#toolbar { flex: 1; display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+#toolbar button { padding: 4px 8px; }
+#toolbar button:hover { background: #2a2a2e; }
+#pathbar { flex: 1; display: flex; align-items: center; gap: 6px; background: #222226; height: 28px; padding: 0 10px; font-weight: 700; }
+#search { display: flex; align-items: center; gap: 6px; background: #222226; height: 28px; padding: 0 10px; width: 230px; }
+#search input { width: 100%; outline: none; }
+#filter { width: 28px; height: 28px; padding: 0; background: #222226; display: flex; align-items: center; justify-content: center; }
+#filter:hover { background: #2a2a2e; }
+#winctl { margin-left: auto; display: flex; }
+#winctl button[title="Close"] { background: #8a5cf5; }
+#winctl button[title="Close"]:hover { background: #a07dff; }
+
+/* GREEN: sidebar */
+#sidebar { grid-area: sidebar; background: #1b1b1e; display: flex; flex-direction: column; min-height: 0; }
+#sidelist { flex: 1; overflow-y: auto; padding: 4px; min-height: 0; }
+#settings { flex: none; border-top: 1px solid #2a2a2e; padding: 4px; }
+.group { padding: 6px 4px 2px; font-size: 12px; color: #8a8a90; }
+.entry { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 6px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entry:hover { background: #26262b; }
+.entry.active { background: #3a2d68; }
+.device { padding: 4px 6px; }
+.device .row { display: flex; gap: 8px; align-items: center; }
+.bar { height: 3px; background: #333; margin-top: 3px; }
+.bar i { display: block; height: 100%; background: #8a5cf5; }
+
+/* CYAN: tabs */
+#tabs { grid-area: tabs; display: flex; border-bottom: 1px solid #2a2a2e; gap: 8px; padding-left: 4px; background: #222226; overflow: visible; position: relative; z-index: 2; }
+#tabs .tab { height: 5px; width: 130px; background: #fff; }
+#tabs .tab.active { background: #8a5cf5; }
+
+/* BLUE: content */
+#contentwrap { grid-area: content; position: relative; overflow: hidden; min-height: 0; }
+#bg, #glow { position: absolute; inset: 0; pointer-events: none; background-size: cover; background-position: center; display: none; }
+#content { height: 100%; overflow-y: auto; padding: 20px 20px; background: #161618; }
+#grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 36px 10px; }
+.item { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px; cursor: default; }
+.item:hover { background: #222226; }
+.item .ico { font-size: 64px; line-height: 1; height: 100px; display: flex; align-items: center; }
+.item .name { margin-top: 6px; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* settings view */
+#settingsview { display: none; max-width: 640px; }
+#settingsview h1 { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+#settingsview h2 { font-size: 12px; color: #8a8a90; font-weight: 400; margin: 20px 0 6px; border-bottom: 1px solid #2a2a2e; padding-bottom: 4px; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.setting.disabled { opacity: 0.4; pointer-events: none; }
+.setting small { display: block; color: #8a8a90; font-size: 12px; }
+.sub { padding-left: 16px; border-left: 2px solid #3a2d68; }
+.toggle { width: 44px; height: 22px; background: #333; border: 1px solid #444; position: relative; flex: none; }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #888; }
+.toggle.on { background: #3a2d68; border-color: #8a5cf5; }
+.toggle.on::after { left: 24px; background: #fff; }
+select, .btn { background: #222226; border: 1px solid #333; padding: 4px 8px; font: inherit; color: inherit; }
+.btn:hover, select:hover { background: #2a2a2e; }
+input[type=number] { background: #222226; border: 1px solid #333; padding: 4px 8px; font: inherit; color: inherit; width: 72px; }
+input[type=range] { accent-color: #8a5cf5; width: 180px; }
+body.frost #titlebar, body.frost #sidebar, body.frost #tabs { backdrop-filter: blur(12px); }
+body.transparent { background: rgba(22,22,24,0.7); }
+body.transparent #titlebar, body.transparent #sidebar, body.transparent #tabs, body.transparent #content { background: rgba(27,27,30,0.6); }
+</style>
+</head>
+<body>
+
+<!-- RED -->
+<div id="titlebar">
+  <div id="brand">
+    <span id="logo" title="naun logo">O</span>
+    <b>naun</b>
+  </div>
+  <div id="toolbar">
+    <button title="Back">◀</button>
+    <button title="Forward">▶</button>
+    <button title="View mode">▦ ▾</button>
+    <div id="pathbar" data-slot="pathbar">▸ <span id="path"></span></div>
+    <label id="search">🔍 <input type="text" placeholder="Search"></label>
+    <button id="filter" title="Filter">🔽</button>
+    <button title="Preview">◫ Preview</button>
+    <button title="Menu">☰</button>
+    <div id="winctl" data-slot="window-controls">
+      <button title="Minimize">⌄</button>
+      <button title="Maximize">⌃</button>
+      <button title="Close">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- GREEN -->
+<div id="sidebar">
+  <div id="sidelist" data-slot="sidebar"></div>
+  <div id="settings"><button class="entry" id="settingsbtn" title="Settings">⚙️ Settings</button></div>
+</div>
+
+<!-- CYAN -->
+<div id="tabs" data-slot="tabs"></div>
+
+<!-- BLUE -->
+<div id="contentwrap">
+  <div id="content">
+    <div id="grid" data-slot="items"></div>
+    <div id="settingsview">
+      <h1>⚙️ Settings</h1>
+
+      <h2>Window</h2>
+      <div class="setting"><div>Window controls<small>minimize / maximize / close buttons</small></div><button class="toggle on" id="s-winctl" title="Window controls"></button></div>
+
+      <h2>Keyboard</h2>
+      <div class="setting"><div>Shortcut style</div>
+        <select id="s-keys"><option value="regular">Regular</option><option value="tiling">Tiling WM friendly</option></select></div>
+
+      <h2>Theme</h2>
+      <div class="setting"><div>Naun Theme<small>pick or import a .toml theme</small></div><button class="toggle" id="s-theme" title="Naun Theme"></button></div>
+      <div class="sub" id="themeopts" style="display:none">
+        <div class="setting"><div>Theme</div><select id="s-theme-pick"><option>naun dark</option><option>naun light</option></select></div>
+        <div class="setting"><div>Import theme (.toml)</div><label class="btn">Import<input type="file" id="s-theme-file" accept=".toml" hidden></label></div>
+      </div>
+      <div class="setting"><div>Corner radius<small>px, applies to UI elements, independent of theme</small></div><input type="number" id="s-radius" min="0" max="32" step="1" value="0"></div>
+      <div class="setting" id="row-transparent"><div>Transparency<small>only when Naun Theme is off</small></div><button class="toggle" id="s-transparent" title="Transparency"></button></div>
+      <div class="setting" id="row-frost"><div>Frost<small>only when Naun Theme is off</small></div><button class="toggle" id="s-frost" title="Frost"></button></div>
+
+      <h2>Icons</h2>
+      <div class="setting"><div>Use system icons<small>off = custom icons</small></div><button class="toggle on" id="s-sysicons" title="System icons"></button></div>
+      <div class="setting" id="row-customicons" style="display:none"><div>Custom icons (folder)</div><label class="btn">Import<input type="file" id="s-iconfile" webkitdirectory hidden></label></div>
+
+      <h2>Background</h2>
+      <div class="setting"><div>Custom background</div><label class="btn">Choose image<input type="file" id="s-bgfile" accept="image/*" hidden></label></div>
+      <div class="setting"><div>Brightness<small>%, 50 = unchanged</small></div><input type="number" id="s-bright" min="0" max="100" step="1" value="50"></div>
+      <div class="setting"><div>Brightness around cursor<small>%, extra brightness at the cursor, 0 = off</small></div><input type="number" id="s-glow" min="0" max="100" step="1" value="0"></div>
+      <div class="setting"><div>Brightness radius<small>px, size of the area around the cursor</small></div><input type="number" id="s-glowradius" min="10" max="1000" step="10" value="220"></div>
+      <div class="setting"><div>Mix mode</div><select id="s-mix"><option value="plus-lighter">Add</option><option value="multiply">Multiply</option></select></div>
+    </div>
+  </div>
+  <div id="bg"></div>
+  <div id="glow"></div>
+</div>
+
+<script>
+/*
+  Fills the UI from info.json. Expected (flexible) shape, any key may be missing:
+  {
+    "places":  [ { "name": "Home", "path": "/home/u", "icon": "🏠" } ],
+    "remote":  [ { "name": "Network", "path": "network:///" } ],
+    "recent":  [ { "name": "Modified Today", "path": "recent:///today" } ],
+    "devices": [ { "name": "952.9 GiB Internal", "mount": "/", "used": 0.4, "icon": "💾" } ],
+    "tabs":    [ { "path": "/home/u/Pictures" } ],
+    "activeTab": 0,
+    "current": "/home/u/Pictures",
+    "items":   [ { "name": "a.png", "type": "file" | "folder" | "drive" } ]
+  }
+  Missing "items" => items are derived from folders/directories/drives keys if present,
+  else placeholder files are shown.
+*/
+const FALLBACK = {
+  places: [
+    {name:"Home",icon:"🏠"},{name:"Desktop",icon:"🖥️"},{name:"Documents",icon:"📄"},
+    {name:"Downloads",icon:"⬇️"},{name:"Music",icon:"🎵"},{name:"Pictures",icon:"🖼️"},
+    {name:"Videos",icon:"🎞️"},{name:"Trash",icon:"🗑️"}
+  ],
+  remote: [{name:"Network",icon:"🔗"}],
+  recent: [{name:"Modified Today",icon:"📅"},{name:"Modified Yesterday",icon:"📅"}],
+  devices: [{name:"952.9 GiB Internal",icon:"💾",used:0.4},{name:"extrastorage",icon:"💽",used:0.25}],
+  tabs: [{path:"Pictures"},{path:""},{path:""},{path:""}],
+  activeTab: 0,
+  current: "Pictures",
+  items: []
+};
+
+const $ = id => document.getElementById(id);
+const base = p => (p || "").replace(/\/+$/, "").split("/").pop() || p || "";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function render(d) {
+  const current = d.current || "";
+  const curName = base(current);
+
+  $("path").textContent = curName;
+
+  // sidebar
+  const sb = $("sidelist");
+  sb.innerHTML = "";
+  const section = (label, list, mk) => {
+    if (!list || !list.length) return;
+    sb.appendChild(el("div", "group", label));
+    list.forEach(x => sb.appendChild(mk(x)));
+  };
+  const link = x => {
+    const b = el("button", "entry" + (x.name === curName || (x.path && x.path === current) ? " active" : ""));
+    b.title = x.path || x.name;
+    b.textContent = (x.icon || "📁") + " " + x.name;
+    return b;
+  };
+  section("Places", d.places, link);
+  section("Remote", d.remote, link);
+  section("Recent", d.recent, link);
+  section("Devices", d.devices, x => {
+    const w = el("div", "device");
+    const r = el("div", "row", (x.icon || "💾") + " " + x.name);
+    w.title = x.mount || x.name;
+    w.appendChild(r);
+    const bar = el("div", "bar"); const i = el("i");
+    i.style.width = Math.round((x.used || 0) * 100) + "%";
+    bar.appendChild(i); w.appendChild(bar);
+    return w;
+  });
+
+  // tabs
+  const tabs = $("tabs");
+  tabs.innerHTML = "";
+  (d.tabs || []).forEach((t, i) => {
+    const e = el("div", "tab" + (i === (d.activeTab || 0) ? " active" : ""));
+    e.title = t.path || "";
+    tabs.appendChild(e);
+  });
+
+  // items
+  let items = d.items;
+  if (!items || !items.length) {
+    items = [].concat(
+      (d.folders || d.directories || []).map(x => ({ name: x.name || x, type: "folder" })),
+      (d.drives || []).map(x => ({ name: x.name || x, type: "drive" })),
+      (d.files || []).map(x => ({ name: x.name || x, type: "file" }))
+    );
+  }
+  if (!items.length) items = Array.from({ length: 35 }, () => ({ name: "File.name", type: "file" }));
+
+  const icons = { folder: "📁", drive: "💾", file: "📄" };
+  const grid = $("grid");
+  grid.innerHTML = "";
+  items.forEach(x => {
+    const it = el("div", "item");
+    it.title = x.name;
+    it.appendChild(el("div", "ico", x.icon || icons[x.type] || icons.file));
+    it.appendChild(el("div", "name", x.name));
+    grid.appendChild(it);
+  });
+}
+
+/* ---------- settings ---------- */
+const settings = { winctl: true, keys: "regular", theme: false, theme: "naun dark", transparent: false, frost: false,
+                   sysIcons: true, radius: 0, bgUrl: "", bright: 50, glow: 0, glowRadius: 220, mix: "plus-lighter" };
+let inSettings = false;
+
+function applySettings() {
+  const S = settings, tg = (id, on) => $(id).classList.toggle("on", on);
+  tg("s-winctl", S.winctl); tg("s-theme", S.theme); tg("s-transparent", S.transparent); tg("s-frost", S.frost); tg("s-sysicons", S.sysIcons);
+  $("winctl").style.display = S.winctl ? "flex" : "none";
+  $("themeopts").style.display = S.theme ? "block" : "none";
+  $("row-transparent").classList.toggle("disabled", S.theme);
+  $("row-frost").classList.toggle("disabled", S.theme);
+  document.body.classList.toggle("transparent", S.transparent && !S.theme);
+  document.body.classList.toggle("frost", S.frost && !S.theme);
+  $("row-customicons").style.display = S.sysIcons ? "none" : "flex";
+  document.documentElement.style.setProperty("--radius", S.radius + "px");
+  document.body.dataset.keys = S.keys;
+  document.body.dataset.theme = S.theme ? S.theme : "";
+  const on = !!S.bgUrl;
+  ["bg", "glow"].forEach(id => {
+    const e = $(id);
+    e.style.display = on ? "block" : "none";
+    e.style.backgroundImage = on ? "url(" + S.bgUrl + ")" : "none";
+    e.style.mixBlendMode = S.mix;
+  });
+  $("bg").style.filter = "brightness(" + (S.bright / 50) + ")";
+  $("glow").style.filter = "brightness(" + (S.bright / 50 + S.glow / 25) + ")";
+  $("glow").style.display = on && S.glow > 0 ? "block" : "none";
+}
+function moveGlow(e) {
+  const b = $("contentwrap").getBoundingClientRect();
+  const m = "radial-gradient(circle " + settings.glowRadius + "px at " + (e.clientX - b.left) + "px " + (e.clientY - b.top) + "px, #000, transparent)";
+  $("glow").style.webkitMaskImage = m; $("glow").style.maskImage = m;
+}
+$("contentwrap").addEventListener("mousemove", moveGlow);
+
+[["s-winctl","winctl"],["s-theme","theme"],["s-transparent","transparent"],["s-frost","frost"],["s-sysicons","sysIcons"]].forEach(([id, k]) =>
+  $(id).addEventListener("click", () => { settings[k] = !settings[k]; applySettings(); }));
+$("s-radius").addEventListener("input", e => { settings.radius = Math.max(0, Math.min(32, parseInt(e.target.value, 10) || 0)); applySettings(); });
+$("s-keys").addEventListener("change", e => { settings.keys = e.target.value; applySettings(); });
+$("s-theme-pick").addEventListener("change", e => { settings.theme = e.target.value; applySettings(); });
+$("s-mix").addEventListener("change", e => { settings.mix = e.target.value; applySettings(); });
+const num = (e, lo, hi, d) => Math.max(lo, Math.min(hi, parseInt(e.target.value, 10) || d));
+$("s-bright").addEventListener("input", e => { settings.bright = num(e, 0, 100, 50); applySettings(); });
+$("s-glow").addEventListener("input", e => { settings.glow = num(e, 0, 100, 0); applySettings(); });
+$("s-glowradius").addEventListener("input", e => { settings.glowRadius = num(e, 10, 1000, 220); });
+$("s-bgfile").addEventListener("change", e => { const f = e.target.files[0]; if (f) { settings.bgUrl = URL.createObjectURL(f); applySettings(); } });
+$("s-theme-file").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const o = document.createElement("option"); o.textContent = f.name.replace(/\.toml$/, "");
+  $("s-theme-pick").appendChild(o); $("s-theme-pick").value = o.textContent; settings.theme = o.textContent; applySettings();
+});
+$("settingsbtn").addEventListener("click", () => {
+  inSettings = !inSettings;
+  $("grid").style.display = inSettings ? "none" : "grid";
+  $("settingsview").style.display = inSettings ? "block" : "none";
+  $("settingsbtn").classList.toggle("active", inSettings);
+});
+applySettings();
+
+fetch("info.json")
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(render)
+  .catch(() => render(FALLBACK));
+</script>
+</body>
+</html>

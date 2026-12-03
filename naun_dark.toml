@@ -1,0 +1,85 @@
+# naun theme
+# The [palette] below is all a theme needs.
+# Every line under [overrides] is commented out. To change something,
+# search for it (Ctrl+F), delete the leading "# " and edit the value.
+# Anything not overridden falls back to the palette.
+
+[meta]
+name = "naun dark"
+appearance = "dark"            # dark | light
+
+[palette]
+window     = "#161618"         # window background
+content    = "#161618"         # content area (file view, settings view)
+surface    = "#1b1b1e"         # titlebar, sidebar
+raised     = "#222226"         # pathbar, search, filter, tabs strip, controls
+text       = "#e6e6e6"
+text_dim   = "#8a8a90"         # group labels, hints
+border     = "#2a2a2e"
+accent     = "#8a5cf5"         # close button, active tab, meter, slider
+accent_dim = "#3a2d68"         # selected items, toggle on-state
+
+
+[overrides]
+
+# ---- shape ----
+# shape.radius = 0                       # px, corner radius for all UI elements
+
+# ---- effects ----
+# effects.transparency = 0.0             # 0 = off, otherwise opacity 0.0 - 1.0
+# effects.frost = 0                      # 0 = off, otherwise blur in px
+
+# ---- font ----
+# font.family = "JetBrains Mono"
+# font.size = 14
+# font.brand_weight = 700                # the "naun" text in the titlebar
+
+# ---- titlebar (red region) ----
+# titlebar.bg = "#1b1b1e"
+# titlebar.border = "#2a2a2e"
+# titlebar.brand_fg = "#e6e6e6"          # "naun" text
+# titlebar.logo_fg = "#b9a6ff"           # the "O" logo element
+
+# ---- toolbar (inside the titlebar) ----
+# toolbar.bg = "#222226"                 # pathbar, search, filter fill
+# toolbar.fg = "#e6e6e6"
+# toolbar.hover = "#2a2a2e"
+
+# ---- window controls ----
+# window_controls.bg = "#1b1b1e"
+# window_controls.close_bg = "#8a5cf5"
+# window_controls.close_hover_bg = "#a07dff"
+
+# ---- sidebar (green region) ----
+# sidebar.bg = "#1b1b1e"
+# sidebar.border = "#2a2a2e"
+# sidebar.group_fg = "#8a8a90"           # Places / Remote / Recent / Devices labels
+# sidebar.hover = "#26262b"
+# sidebar.active = "#3a2d68"
+# sidebar.meter_bg = "#333333"           # drive usage bar track
+# sidebar.meter_fg = "#8a5cf5"           # drive usage bar fill
+
+# ---- tabs (strip under the titlebar) ----
+# tabs.bg = "#222226"
+# tabs.tab = "#ffffff"
+# tabs.tab_active = "#8a5cf5"
+
+# ---- content (blue region) ----
+# content.bg = "#161618"
+# content.hover = "#222226"              # item hover
+# content.selection = "#3a2d68"
+
+# ---- file / folder items ----
+# item.fg = "#e6e6e6"
+# item.icon_bg = "#b8b8b8"               # placeholder file shape when system icons are off
+
+# ---- settings controls ----
+# control.bg = "#222226"
+# control.border = "#333333"
+# control.fg = "#e6e6e6"
+# control.toggle_off_bg = "#333333"
+# control.toggle_off_knob = "#888888"
+# control.toggle_on_bg = "#3a2d68"
+# control.toggle_on_knob = "#ffffff"
+# control.toggle_on_border = "#8a5cf5"
+# control.slider_accent = "#8a5cf5"
